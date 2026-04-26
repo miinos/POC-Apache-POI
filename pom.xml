@@ -5,7 +5,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>3.2.4</version>
+		<version>4.0.0</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>com.example</groupId>
@@ -14,7 +14,9 @@
 	<name>mutuelle-brochure</name>
 	<description>Mutuelle Brochure POC</description>
 	<properties>
-		<java.version>17</java.version>
+		<!-- Cible : Java 25 (LTS prévu Sept. 2025). En attendant, Java 21 LTS est utilisé. -->
+		<!-- Changer java.version à 25 dès que le JDK 25 sera disponible sur la machine. -->
+		<java.version>21</java.version>
 	</properties>
 	<dependencies>
 		<!-- Note: spring-boot-h2console is not a standard starter, but h2 is included below -->
@@ -42,6 +44,19 @@
 			<artifactId>poi</artifactId>
 			<version>5.5.1</version>
 		</dependency>
+
+		<!-- JSpecify — null-safety annotations (Spring Boot 4 / Spring Framework 7) -->
+		<dependency>
+			<groupId>org.jspecify</groupId>
+			<artifactId>jspecify</artifactId>
+			<version>1.0.0</version>
+		</dependency>
+
+		<!-- Spring Boot Validation -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-validation</artifactId>
+		</dependency>
 		
 		<!-- JFreeChart -->
 		<dependency>
@@ -65,15 +80,9 @@
 		</dependency>
 		
 		<!-- Test dependencies -->
-		<!-- spring-boot-starter-test includes jpa test, web test, etc -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-test</artifactId>
-			<scope>test</scope>
-		</dependency>
-		<dependency>
-			<groupId>org.junit.platform</groupId>
-			<artifactId>junit-platform-launcher</artifactId>
 			<scope>test</scope>
 		</dependency>
 	</dependencies>

@@ -1,6 +1,7 @@
 package com.example.mutuelle_brochure;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -12,26 +13,67 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
 
+/**
+ * Contrôleur principal de l'application Mutuelle Brochure POC.
+ *
+ * <h2>Injection par constructeur (Spring Boot 4 / Spring Framework 7)</h2>
+ * <p>L'injection par constructeur est la méthode recommandée depuis Spring 4.3+ :
+ * elle rend les dépendances explicites, facilite les tests unitaires (pas de mocks
+ * de contexte Spring), et garantit l'immutabilité des champs ({@code final}).
+ *
+ * <h2>Null Safety</h2>
+ * <p>Ce contrôleur est dans un package {@code @NullMarked}.
+ * Les exceptions (retours potentiellement null) sont annotées {@code @Nullable}.
+ *
+ * <h2>Endpoints disponibles</h2>
+ * <ul>
+ *   <li>GET  /                            — Page d'accueil (Thymeleaf)</li>
+ *   <li>GET  /historique                  — Historique des modifications</li>
+ *   <li>GET  /api/brochure/generate/{id}  — Export PPTX (XSLF + XDDF charts)</li>
+ *   <li>GET  /api/brochure/generate-xlsx/{id} — Export XLSX client unique</li>
+ *   <li>GET  /api/brochure/export-xlsx    — Export XLSX tous clients</li>
+ *   <li>GET  /api/export/docx             — Export Word DOCX (XWPF)</li>
+ *   <li>GET  /api/export/xlsx-advanced    — XLSX avec formules, conditional formatting, validation</li>
+ *   <li>GET  /api/export/xlsx-streaming   — XLSX streaming SXSSF (grandes volumétries)</li>
+ *   <li>POST /import/csv                  — Import CSV (OpenCSV)</li>
+ *   <li>POST /import/xlsx                 — Import XLSX avec diff et historique</li>
+ * </ul>
+ */
 @Controller
 public class BrochureController {
 
-    @Autowired
-    private StatistiquesClientRepository repository;
+    private static final Logger log = LoggerFactory.getLogger(BrochureController.class);
 
-    @Autowired
-    private HistoriqueModificationRepository historiqueRepository;
+    // ── Injection par constructeur (final = immutable, testable sans Spring) ──
+    private final StatistiquesClientRepository    repository;
+    private final HistoriqueModificationRepository historiqueRepository;
+    private final BrochureService                  brochureService;
+    private final CsvImportService                 csvImportService;
+    private final XlsxImportService               xlsxImportService;
+    private final WordExportService                wordExportService;
+    private final ExcelAdvancedShowcaseService     excelAdvancedService;
+    private final ExcelStreamingService            streamingService;
 
-    @Autowired
-    private BrochureService brochureService;
-
-    @Autowired
-    private CsvImportService csvImportService;
-
-    @Autowired
-    private XlsxImportService xlsxImportService;
+    public BrochureController(StatistiquesClientRepository repository,
+                               HistoriqueModificationRepository historiqueRepository,
+                               BrochureService brochureService,
+                               CsvImportService csvImportService,
+                               XlsxImportService xlsxImportService,
+                               WordExportService wordExportService,
+                               ExcelAdvancedShowcaseService excelAdvancedService,
+                               ExcelStreamingService streamingService) {
+        this.repository           = repository;
+        this.historiqueRepository = historiqueRepository;
+        this.brochureService      = brochureService;
+        this.csvImportService     = csvImportService;
+        this.xlsxImportService    = xlsxImportService;
+        this.wordExportService    = wordExportService;
+        this.excelAdvancedService = excelAdvancedService;
+        this.streamingService     = streamingService;
+    }
 
     // =========================================================================
-    // Pages
+    // Pages Thymeleaf
     // =========================================================================
 
     @GetMapping("/")
@@ -47,22 +89,23 @@ public class BrochureController {
     }
 
     // =========================================================================
-    // Génération PPTX
+    // Génération PPTX — XSLF + XDDF charts
     // =========================================================================
 
     @GetMapping("/api/brochure/generate/{id}")
     public ResponseEntity<byte[]> generateBrochure(@PathVariable Long id) {
         return repository.findById(id).map(client -> {
             try {
-                byte[] pptxBytes = brochureService.genererBrochurePptx(client);
+                byte[] bytes = brochureService.genererBrochurePptx(client);
                 return ResponseEntity.ok()
                         .header(HttpHeaders.CONTENT_DISPOSITION,
-                                "attachment; filename=\"Brochure_" + client.getNom() + "_" + client.getPrenom() + ".pptx\"")
+                                "attachment; filename=\"Brochure_%s_%s.pptx\""
+                                        .formatted(client.getNom(), client.getPrenom()))
                         .contentType(MediaType.parseMediaType(
                                 "application/vnd.openxmlformats-officedocument.presentationml.presentation"))
-                        .body(pptxBytes);
+                        .body(bytes);
             } catch (Exception e) {
-                e.printStackTrace();
+                log.error("Erreur génération PPTX pour client {}", id, e);
                 return ResponseEntity.internalServerError().<byte[]>build();
             }
         }).orElse(ResponseEntity.notFound().build());
@@ -76,15 +119,16 @@ public class BrochureController {
     public ResponseEntity<byte[]> generateBrochureXlsx(@PathVariable Long id) {
         return repository.findById(id).map(client -> {
             try {
-                byte[] xlsxBytes = brochureService.genererBrochureXlsx(client);
+                byte[] bytes = brochureService.genererBrochureXlsx(client);
                 return ResponseEntity.ok()
                         .header(HttpHeaders.CONTENT_DISPOSITION,
-                                "attachment; filename=\"Brochure_" + client.getNom() + "_" + client.getPrenom() + ".xlsx\"")
+                                "attachment; filename=\"Brochure_%s_%s.xlsx\""
+                                        .formatted(client.getNom(), client.getPrenom()))
                         .contentType(MediaType.parseMediaType(
                                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
-                        .body(xlsxBytes);
+                        .body(bytes);
             } catch (Exception e) {
-                e.printStackTrace();
+                log.error("Erreur génération XLSX pour client {}", id, e);
                 return ResponseEntity.internalServerError().<byte[]>build();
             }
         }).orElse(ResponseEntity.notFound().build());
@@ -98,14 +142,98 @@ public class BrochureController {
     public ResponseEntity<byte[]> exportAllXlsx() {
         try {
             List<StatistiquesClient> clients = repository.findAll();
-            byte[] xlsxBytes = brochureService.genererBrochureXlsxMulti(clients);
+            byte[] bytes = brochureService.genererBrochureXlsxMulti(clients);
             return ResponseEntity.ok()
                     .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"Export_Adherents.xlsx\"")
                     .contentType(MediaType.parseMediaType(
                             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
-                    .body(xlsxBytes);
+                    .body(bytes);
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Erreur export XLSX global", e);
+            return ResponseEntity.internalServerError().build();
+        }
+    }
+
+    // =========================================================================
+    // Export Word DOCX — XWPFDocument showcase
+    // =========================================================================
+
+    /**
+     * Génère un rapport Word (.docx) avec tableau stylisé, page de garde
+     * et statistiques globales.
+     *
+     * <p><strong>POI APIs :</strong> XWPFDocument, XWPFTable, XWPFParagraph, XWPFRun
+     */
+    @GetMapping("/api/export/docx")
+    public ResponseEntity<byte[]> exportDocx() {
+        try {
+            List<StatistiquesClient> clients = repository.findAll();
+            byte[] bytes = wordExportService.genererRapportWord(clients);
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"Rapport_Adherents.docx\"")
+                    .contentType(MediaType.parseMediaType(
+                            "application/vnd.openxmlformats-officedocument.wordprocessingml.document"))
+                    .body(bytes);
+        } catch (Exception e) {
+            log.error("Erreur export DOCX", e);
+            return ResponseEntity.internalServerError().build();
+        }
+    }
+
+    // =========================================================================
+    // Export XLSX avancé — formules, conditional formatting, data validation
+    // =========================================================================
+
+    /**
+     * Génère un classeur Excel avec :
+     * <ul>
+     *   <li>Formules SUM, AVERAGE, IF imbriquées</li>
+     *   <li>Mise en forme conditionnelle (couleurs auto selon seuils)</li>
+     *   <li>Validation de données (liste déroulante)</li>
+     *   <li>Freeze pane + auto-filter</li>
+     *   <li>Feuille de synthèse + feuille guide POI</li>
+     * </ul>
+     */
+    @GetMapping("/api/export/xlsx-advanced")
+    public ResponseEntity<byte[]> exportXlsxAdvanced() {
+        try {
+            List<StatistiquesClient> clients = repository.findAll();
+            byte[] bytes = excelAdvancedService.genererClasseurAvance(clients);
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"Export_Avance.xlsx\"")
+                    .contentType(MediaType.parseMediaType(
+                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                    .body(bytes);
+        } catch (Exception e) {
+            log.error("Erreur export XLSX avancé", e);
+            return ResponseEntity.internalServerError().build();
+        }
+    }
+
+    // =========================================================================
+    // Export XLSX streaming — SXSSFWorkbook pour grandes volumétries
+    // =========================================================================
+
+    /**
+     * Génère un export XLSX en mode streaming (SXSSFWorkbook).
+     *
+     * @param rows nombre de lignes à générer (défaut : 5000, max recommandé : 100000)
+     */
+    @GetMapping("/api/export/xlsx-streaming")
+    public ResponseEntity<byte[]> exportXlsxStreaming(
+            @RequestParam(defaultValue = "5000") int rows) {
+        try {
+            int bounded = Math.min(rows, 100_000); // sécurité
+            List<StatistiquesClient> clients = repository.findAll();
+            byte[] bytes = streamingService.genererGrandExport(clients, bounded);
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_DISPOSITION,
+                            "attachment; filename=\"Export_Streaming_%d_lignes.xlsx\"".formatted(bounded))
+                    .contentType(MediaType.parseMediaType(
+                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                    .body(bytes);
+        } catch (Exception e) {
+            log.error("Erreur export XLSX streaming", e);
             return ResponseEntity.internalServerError().build();
         }
     }

@@ -42,10 +42,13 @@
 <!-- Navbar -->
 <nav class="navbar navbar-expand-lg navbar-custom px-4 mb-4">
     <a class="navbar-brand" href="/"><i class="bi bi-shield-plus me-2"></i>Mutuelle Brochure POC</a>
-    <div class="ms-auto d-flex gap-3">
+    <div class="ms-auto d-flex gap-2 flex-wrap">
         <a href="/historique" class="nav-link"><i class="bi bi-clock-history me-1"></i>Historique</a>
-        <a href="/api/brochure/export-xlsx" class="btn btn-success btn-sm"><i class="bi bi-file-earmark-excel me-1"></i>Export XLSX global</a>
-        <a href="/h2-console" target="_blank" class="nav-link"><i class="bi bi-database me-1"></i>H2 Console</a>
+        <a href="/api/brochure/export-xlsx" class="btn btn-success btn-sm"><i class="bi bi-file-earmark-excel me-1"></i>XLSX Global</a>
+        <a href="/api/export/docx" class="btn btn-primary btn-sm"><i class="bi bi-file-earmark-word me-1"></i>DOCX</a>
+        <a href="/api/export/xlsx-advanced" class="btn btn-warning btn-sm text-dark"><i class="bi bi-stars me-1"></i>XLSX Avancé</a>
+        <a href="/api/export/xlsx-streaming?rows=5000" class="btn btn-secondary btn-sm"><i class="bi bi-lightning me-1"></i>XLSX Streaming</a>
+        <a href="/h2-console" target="_blank" class="nav-link"><i class="bi bi-database me-1"></i>H2</a>
     </div>
 </nav>
 
@@ -54,7 +57,8 @@
     <!-- En-tête -->
     <div class="page-header">
         <h1 class="h3 fw-bold mb-1"><i class="bi bi-file-earmark-ppt me-2"></i>Portail Mutuelle — Statistiques Fonctionnelles</h1>
-        <p>Importez des adhérents via CSV, générez et téléchargez leurs brochures PPTX ou XLSX, puis réimportez les fichiers modifiés pour tracer les changements.</p>
+        <p>Importez des adhérents via CSV, générez des brochures PPTX/XLSX, explorez les exports Word DOCX,
+           les formules Excel et le mode streaming SXSSF. Chaque bouton démontre une API Apache POI différente.</p>
     </div>
 
     <!-- ── Flash messages ──────────────────────────────────────────────── -->
@@ -131,6 +135,58 @@
                             <i class="bi bi-upload me-1"></i>Importer et tracer les modifications
                         </button>
                     </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Apache POI Showcase ────────────────────────────────────────────── -->
+    <div class="card mb-4">
+        <div class="card-header bg-dark text-white">
+            <i class="bi bi-code-slash me-2"></i>Apache POI — Showcase des APIs
+        </div>
+        <div class="card-body">
+            <p class="text-muted small mb-3">Cliquez sur un bouton pour générer et télécharger un fichier démontrant l'API POI correspondante.</p>
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <div class="border rounded p-3 h-100 bg-light">
+                        <h6 class="fw-bold text-danger"><i class="bi bi-file-earmark-ppt me-1"></i>PPTX — XSLF + XDDF</h6>
+                        <p class="small text-muted">Présentation avec graphiques en barres et radar natifs, éditables dans PowerPoint.</p>
+                        <p class="small"><code>XMLSlideShow, XDDFBarChartData, XDDFRadarChartData</code></p>
+                        <p class="text-muted small">→ Cliquer sur "PPTX" dans la liste ci-dessous</p>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="border rounded p-3 h-100 bg-light">
+                        <h6 class="fw-bold text-primary"><i class="bi bi-file-earmark-word me-1"></i>DOCX — XWPF</h6>
+                        <p class="small text-muted">Rapport Word avec page de garde, tableau stylisé et statistiques.</p>
+                        <p class="small"><code>XWPFDocument, XWPFTable, XWPFTableCell</code></p>
+                        <a href="/api/export/docx" class="btn btn-primary btn-sm w-100 mt-2">
+                            <i class="bi bi-download me-1"></i>Télécharger DOCX
+                        </a>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="border rounded p-3 h-100 bg-light">
+                        <h6 class="fw-bold text-warning"><i class="bi bi-stars me-1"></i>XLSX Avancé — XSSFWorkbook</h6>
+                        <p class="small text-muted">Formules SUM/IF, mise en forme conditionnelle, validation liste déroulante, freeze pane.</p>
+                        <p class="small"><code>setCellFormula, SheetConditionalFormatting, DataValidation</code></p>
+                        <a href="/api/export/xlsx-advanced" class="btn btn-warning btn-sm w-100 mt-2 text-dark">
+                            <i class="bi bi-download me-1"></i>Télécharger XLSX Avancé
+                        </a>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="border rounded p-3 h-100 bg-light">
+                        <h6 class="fw-bold text-secondary"><i class="bi bi-lightning me-1"></i>XLSX Streaming — SXSSF</h6>
+                        <p class="small text-muted">Export de 5 000 à 100 000 lignes sans OutOfMemoryError. Fenêtre de 500 lignes en mémoire.</p>
+                        <p class="small"><code>SXSSFWorkbook, windowSize, dispose()</code></p>
+                        <div class="d-flex gap-1 mt-2">
+                            <a href="/api/export/xlsx-streaming?rows=5000" class="btn btn-secondary btn-sm flex-fill">5K</a>
+                            <a href="/api/export/xlsx-streaming?rows=50000" class="btn btn-secondary btn-sm flex-fill">50K</a>
+                            <a href="/api/export/xlsx-streaming?rows=100000" class="btn btn-secondary btn-sm flex-fill">100K</a>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
