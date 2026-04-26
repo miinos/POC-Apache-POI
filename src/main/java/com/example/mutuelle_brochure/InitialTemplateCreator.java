@@ -57,7 +57,25 @@ public class InitialTemplateCreator implements CommandLineRunner {
             r4.setText("Cotisation Annuelle : [COTISATION] €\nRemboursements : [REMBOURSEMENT] €\nTaux d'utilisation : [TAUX] %");
             r4.setFontSize(24.0);
             
-            // Note: We leave space below this textbox so BrochureService can append a dynamice table or chart.
+            // Note: We leave space below this textbox so BrochureService can append a dynamic table or chart.
+
+            // Slide 3: Radar / Spider Chart placeholder
+            XSLFSlide slide3 = ppt.createSlide();
+            XSLFTextBox titleBox3 = slide3.createTextBox();
+            titleBox3.setAnchor(new java.awt.Rectangle(50, 30, 620, 60));
+            XSLFTextParagraph p5 = titleBox3.addNewTextParagraph();
+            XSLFTextRun r5 = p5.addNewTextRun();
+            r5.setText("Profil Couverture");
+            r5.setFontSize(36.0);
+            r5.setBold(true);
+
+            XSLFTextBox radarPlaceholder = slide3.createTextBox();
+            radarPlaceholder.setAnchor(new java.awt.Rectangle(80, 120, 560, 400));
+            XSLFTextParagraph p6 = radarPlaceholder.addNewTextParagraph();
+            XSLFTextRun r6 = p6.addNewTextRun();
+            r6.setText("[RADAR_CHART]");
+            r6.setFontSize(18.0);
+            r6.setFontColor(java.awt.Color.GRAY);
 
             try (FileOutputStream out = new FileOutputStream(templateFile)) {
                 ppt.write(out);

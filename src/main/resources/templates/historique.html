@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Historique des Modifications — Mutuelle Brochure</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        :root { --primary: #1a3a6b; --accent: #2563eb; --bg: #f0f4f8; }
+        body { background: var(--bg); padding: 2rem 0; font-family: 'Segoe UI', sans-serif; }
+        .navbar-custom { background: var(--primary); }
+        .navbar-custom .navbar-brand { color: #fff; font-weight: 700; font-size: 1.25rem; }
+        .navbar-custom .nav-link { color: rgba(255,255,255,.8); }
+        .navbar-custom .nav-link:hover { color: #fff; }
+        .page-header { background: linear-gradient(135deg, #1a3a6b 0%, #7c3aed 100%);
+                       color:#fff; padding: 2.5rem 2rem; border-radius: 1rem; margin-bottom: 2rem; }
+        .page-header p { opacity: .85; margin: 0; }
+        .card { border: none; border-radius: .875rem; box-shadow: 0 4px 20px rgba(0,0,0,.08); }
+        table.table thead th { background: var(--primary); color: #fff; vertical-align: middle; }
+        table.table tbody tr:hover { background: #eff6ff; }
+        .badge-champ { background: #f3e8ff; color: #7c3aed; font-family: monospace; font-size: .8rem; }
+        .val-old { color: #dc2626; text-decoration: line-through; }
+        .val-new { color: #16a34a; font-weight: 600; }
+        .empty-state { padding: 4rem 2rem; text-align: center; color: #94a3b8; }
+    </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar navbar-expand-lg navbar-custom px-4 mb-4">
+    <a class="navbar-brand" href="/"><i class="bi bi-shield-plus me-2"></i>Mutuelle Brochure POC</a>
+    <div class="ms-auto d-flex gap-3">
+        <a href="/" class="nav-link"><i class="bi bi-house me-1"></i>Accueil</a>
+        <a href="/historique" class="nav-link active fw-bold text-white"><i class="bi bi-clock-history me-1"></i>Historique</a>
+        <a href="/h2-console" target="_blank" class="nav-link"><i class="bi bi-database me-1"></i>H2 Console</a>
+    </div>
+</nav>
+
+<div class="container">
+
+    <!-- En-tête -->
+    <div class="page-header">
+        <h1 class="h3 fw-bold mb-1"><i class="bi bi-clock-history me-2"></i>Historique des Modifications</h1>
+        <p>Toutes les modifications détectées lors des imports de fichiers XLSX, comparées aux données en base.</p>
+    </div>
+
+    <!-- Tableau historique -->
+    <div class="card">
+        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-journal-text me-2"></i>Journal des changements</span>
+            <span class="badge bg-light text-primary" th:text="${#lists.size(entrées)} + ' entrée(s)'"</span>
+        </div>
+        <div class="card-body p-0">
+            <div th:if="${#lists.isEmpty(entrées)}" class="empty-state">
+                <i class="bi bi-inbox fs-1 d-block mb-3"></i>
+                <p class="fs-5">Aucune modification enregistrée pour le moment.</p>
+                <p class="small">Exportez un XLSX, modifiez des valeurs, puis réimportez-le via la page d'accueil.</p>
+                <a href="/" class="btn btn-primary mt-2"><i class="bi bi-arrow-left me-1"></i>Retour à l'accueil</a>
+            </div>
+
+            <table th:if="${!#lists.isEmpty(entrées)}" class="table table-hover align-middle mb-0">
+                <thead>
+                <tr>
+                    <th>#</th>
+                    <th><i class="bi bi-person me-1"></i>Client</th>
+                    <th><i class="bi bi-tag me-1"></i>Champ modifié</th>
+                    <th><i class="bi bi-x-circle me-1"></i>Ancienne valeur</th>
+                    <th><i class="bi bi-check-circle me-1"></i>Nouvelle valeur</th>
+                    <th><i class="bi bi-calendar me-1"></i>Date</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="h : ${entrées}">
+                    <td class="text-muted small" th:text="${h.id}"></td>
+                    <td>
+                        <span class="fw-semibold" th:text="${h.nomClient}"></span>
+                        <span class="text-muted small ms-1">(ID <span th:text="${h.clientId}"></span>)</span>
+                    </td>
+                    <td><span class="badge badge-champ" th:text="${h.champModifie}"></span></td>
+                    <td><span class="val-old" th:text="${h.ancienneValeur}"></span></td>
+                    <td><span class="val-new" th:text="${h.nouvelleValeur}"></span></td>
+                    <td class="text-muted small" th:text="${#temporals.format(h.dateModification, 'dd/MM/yyyy HH:mm:ss')}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

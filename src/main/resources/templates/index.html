@@ -2,58 +2,191 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>Générateur de Brochures Mutuelle</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portail Mutuelle — Générateur de Brochures</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <style>
-        body { padding: 40px; background-color: #f8f9fa; }
-        .card { margin-top: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
-        .header-title { color: #0d6efd; font-weight: bold; }
+        :root {
+            --primary: #1a3a6b;
+            --accent:  #2563eb;
+            --success: #16a34a;
+            --bg:      #f0f4f8;
+        }
+        body { background: var(--bg); padding: 2rem 0; font-family: 'Segoe UI', sans-serif; }
+        .navbar-custom { background: var(--primary); }
+        .navbar-custom .navbar-brand { color: #fff; font-weight: 700; font-size: 1.25rem; }
+        .navbar-custom .nav-link { color: rgba(255,255,255,.8); }
+        .navbar-custom .nav-link:hover { color: #fff; }
+        .page-header { background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+                       color:#fff; padding: 2.5rem 2rem; border-radius: 1rem; margin-bottom: 2rem; }
+        .page-header p { opacity: .85; margin:0; }
+        .card { border: none; border-radius: .875rem; box-shadow: 0 4px 20px rgba(0,0,0,.08); margin-bottom: 1.5rem; }
+        .card-header { border-radius: .875rem .875rem 0 0 !important; font-weight: 600; }
+        .btn-xlsx   { background:#16a34a; color:#fff; border:none; }
+        .btn-xlsx:hover { background:#15803d; color:#fff; }
+        .btn-pptx   { background:#dc3545; color:#fff; border:none; }
+        .btn-pptx:hover { background:#b91c1c; color:#fff; }
+        .badge-garantie { background:#dbeafe; color:#1e40af; font-weight:600; font-size:.8rem; }
+        .import-zone { border: 2px dashed #cbd5e1; border-radius:.75rem; padding:1.5rem;
+                       background:#fff; transition: border-color .2s; }
+        .import-zone:hover { border-color: var(--accent); }
+        .result-box { font-size:.85rem; max-height:160px; overflow-y:auto; }
+        .section-title { font-size:1.05rem; font-weight:700; color: var(--primary); margin-bottom:1rem; }
+        table.table thead th { background: var(--primary); color:#fff; vertical-align:middle; }
+        table.table tbody tr:hover { background:#eff6ff; }
     </style>
 </head>
 <body>
 
-<div class="container">
-    <h1 class="header-title text-center mb-4">Portail Mutuelle - Statistiques Fonctionnelles (POC)</h1>
-    <p class="text-center text-muted">Générez des brochures de bilan annuel personnalisées (PowerPoint) pour vos adhérents.</p>
+<!-- Navbar -->
+<nav class="navbar navbar-expand-lg navbar-custom px-4 mb-4">
+    <a class="navbar-brand" href="/"><i class="bi bi-shield-plus me-2"></i>Mutuelle Brochure POC</a>
+    <div class="ms-auto d-flex gap-3">
+        <a href="/historique" class="nav-link"><i class="bi bi-clock-history me-1"></i>Historique</a>
+        <a href="/api/brochure/export-xlsx" class="btn btn-success btn-sm"><i class="bi bi-file-earmark-excel me-1"></i>Export XLSX global</a>
+        <a href="/h2-console" target="_blank" class="nav-link"><i class="bi bi-database me-1"></i>H2 Console</a>
+    </div>
+</nav>
 
-    <div class="card">
-        <div class="card-header bg-primary text-white">
-            <h5 class="mb-0">Liste des Adhérents</h5>
+<div class="container">
+
+    <!-- En-tête -->
+    <div class="page-header">
+        <h1 class="h3 fw-bold mb-1"><i class="bi bi-file-earmark-ppt me-2"></i>Portail Mutuelle — Statistiques Fonctionnelles</h1>
+        <p>Importez des adhérents via CSV, générez et téléchargez leurs brochures PPTX ou XLSX, puis réimportez les fichiers modifiés pour tracer les changements.</p>
+    </div>
+
+    <!-- ── Flash messages ──────────────────────────────────────────────── -->
+    <div th:if="${csvResult}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <strong><i class="bi bi-check-circle me-1"></i>Import CSV terminé</strong> :
+        <span th:text="${csvResult.created()}"></span> créé(s),
+        <span th:text="${csvResult.updated()}"></span> mis à jour,
+        <span th:text="${csvResult.errors()}"></span> erreur(s).
+        <div class="result-box mt-2">
+            <div th:each="msg : ${csvResult.messages()}" th:text="${msg}" class="text-muted small"></div>
         </div>
-        <div class="card-body">
-            <table class="table table-hover table-bordered align-middle">
-                <thead class="table-light">
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${csvError}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle me-1"></i><span th:text="${csvError}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <div th:if="${xlsxResult}" class="alert alert-info alert-dismissible fade show" role="alert">
+        <strong><i class="bi bi-check-circle me-1"></i>Import XLSX terminé</strong> :
+        <span th:text="${xlsxResult.updated()}"></span> modifié(s),
+        <span th:text="${xlsxResult.skipped()}"></span> inchangé(s) / ignoré(s),
+        <span th:text="${xlsxResult.errors()}"></span> erreur(s).
+        <div class="result-box mt-2">
+            <div th:each="msg : ${xlsxResult.messages()}" th:text="${msg}" class="text-muted small"></div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${xlsxError}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle me-1"></i><span th:text="${xlsxError}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <!-- ── Zone d'import ───────────────────────────────────────────────── -->
+    <div class="row g-4 mb-2">
+
+        <!-- Import CSV -->
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header bg-primary text-white"><i class="bi bi-filetype-csv me-2"></i>Importer un CSV</div>
+                <div class="card-body">
+                    <p class="text-muted small">Format attendu (séparateur <code>;</code>) :</p>
+                    <code class="d-block bg-light p-2 rounded mb-3 small">
+                        nom;prenom;cotisationAnnuelle;remboursementsSante;tauxUtilisation;garantiePrincipale
+                    </code>
+                    <form th:action="@{/import/csv}" method="post" enctype="multipart/form-data">
+                        <div class="import-zone text-center mb-3">
+                            <i class="bi bi-cloud-upload fs-2 text-primary mb-2 d-block"></i>
+                            <input type="file" name="file" accept=".csv" class="form-control" id="csvFileInput" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100" id="importCsvBtn">
+                            <i class="bi bi-upload me-1"></i>Importer et alimenter la BDD
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Import XLSX -->
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header bg-success text-white"><i class="bi bi-filetype-xlsx me-2"></i>Importer un XLSX modifié</div>
+                <div class="card-body">
+                    <p class="text-muted small">Importez un fichier XLSX <strong>précédemment exporté</strong> et modifié manuellement. Les différences seront détectées et enregistrées dans l'<a href="/historique">historique</a>.</p>
+                    <div class="alert alert-warning small py-2 mb-3">
+                        <i class="bi bi-info-circle me-1"></i><strong>Important :</strong> Ne pas modifier la colonne <strong>ID</strong> (colonne A). Elle sert à identifier le client.
+                    </div>
+                    <form th:action="@{/import/xlsx}" method="post" enctype="multipart/form-data">
+                        <div class="import-zone text-center mb-3">
+                            <i class="bi bi-cloud-upload fs-2 text-success mb-2 d-block"></i>
+                            <input type="file" name="file" accept=".xlsx" class="form-control" id="xlsxFileInput" required>
+                        </div>
+                        <button type="submit" class="btn btn-success w-100" id="importXlsxBtn">
+                            <i class="bi bi-upload me-1"></i>Importer et tracer les modifications
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Liste des adhérents ─────────────────────────────────────────── -->
+    <div class="card">
+        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-people me-2"></i>Liste des Adhérents</span>
+            <span class="badge bg-light text-primary" th:text="${#lists.size(clients)} + ' adhérent(s)'"</span>
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
                 <tr>
                     <th>ID</th>
                     <th>Nom</th>
                     <th>Prénom</th>
                     <th>Garantie</th>
-                    <th>Cotisation Annuelle</th>
+                    <th>Cotisation</th>
                     <th>Remboursements</th>
-                    <th>Action</th>
+                    <th>Taux Util.</th>
+                    <th class="text-center">Actions</th>
                 </tr>
                 </thead>
                 <tbody>
                 <tr th:each="client : ${clients}">
-                    <td th:text="${client.id}">1</td>
-                    <td th:text="${client.nom}">Dupont</td>
-                    <td th:text="${client.prenom}">Jean</td>
-                    <td><span class="badge bg-info text-dark" th:text="${client.garantiePrincipale}">Sante Plus</span></td>
-                    <td th:text="${client.cotisationAnnuelle + ' €'}">1200 €</td>
-                    <td th:text="${client.remboursementsSante + ' €'}">450 €</td>
-                    <td>
-                        <a th:href="@{/api/brochure/generate/{id}(id=${client.id})}" class="btn btn-success btn-sm">
-                            <i class="bi bi-file-earmark-ppt"></i> Générer Brochure PPTX
+                    <td th:text="${client.id}" class="text-muted small"></td>
+                    <td th:text="${client.nom}" class="fw-semibold"></td>
+                    <td th:text="${client.prenom}"></td>
+                    <td><span class="badge badge-garantie" th:text="${client.garantiePrincipale}"></span></td>
+                    <td th:text="${#numbers.formatDecimal(client.cotisationAnnuelle, 1, 'COMMA', 2, 'POINT') + ' €'}"></td>
+                    <td th:text="${#numbers.formatDecimal(client.remboursementsSante, 1, 'COMMA', 2, 'POINT') + ' €'}"></td>
+                    <td th:text="${#numbers.formatDecimal(client.tauxUtilisation, 1, 'COMMA', 1, 'POINT') + ' %'}"></td>
+                    <td class="text-center">
+                        <a th:href="@{/api/brochure/generate/{id}(id=${client.id})}"
+                           class="btn btn-pptx btn-sm me-1" title="Générer PPTX">
+                            <i class="bi bi-file-earmark-ppt"></i> PPTX
+                        </a>
+                        <a th:href="@{/api/brochure/generate-xlsx/{id}(id=${client.id})}"
+                           class="btn btn-xlsx btn-sm" title="Générer XLSX">
+                            <i class="bi bi-file-earmark-excel"></i> XLSX
                         </a>
                     </td>
                 </tr>
                 <tr th:if="${#lists.isEmpty(clients)}">
-                    <td colspan="7" class="text-center">Aucun adhérent trouvé dans la base de données.</td>
+                    <td colspan="8" class="text-center text-muted py-4">
+                        <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+                        Aucun adhérent. Importez un fichier CSV pour commencer.
+                    </td>
                 </tr>
                 </tbody>
             </table>
         </div>
     </div>
+
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
